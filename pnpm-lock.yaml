@@ -6,9 +6,7 @@ settings:
 
 importers:
 
-  .: {}
-
-  apps/portal:
+  .:
     dependencies:
       agora-token:
         specifier: ^2.0.3

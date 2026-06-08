@@ -14,7 +14,7 @@
 ## 本地运行
 
 ```bash
-cp apps/portal/.env.example apps/portal/.env.local
+cp .env.example .env.local
 pnpm install
 pnpm dev
 ```
@@ -35,14 +35,4 @@ Customer Key 和 Customer Secret 在调试页面中临时输入，不会写入�
 ```bash
 pnpm type-check
 pnpm build
-```
-
-## Docker
-
-```bash
-docker build -t agora-rest-api-debugger .
-docker run --rm -p 3000:3000 \
-  -e NEXT_PUBLIC_AGORA_APP_ID=your_app_id \
-  -e AGORA_APP_CERTIFICATE=your_app_certificate \
-  agora-rest-api-debugger
 ```

@@ -1,8 +1,7 @@
-import path from 'node:path'
 import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
-  outputFileTracingRoot: path.join(process.cwd(), '../..'),
+  outputFileTracingRoot: process.cwd(),
 }
 
 export default nextConfig

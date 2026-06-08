@@ -1,7 +1,0 @@
-{
-  "buildCommand": "pnpm --filter '@agora-rest-api-debugger/portal' build",
-  "outputDirectory": "apps/portal/.next",
-  "installCommand": "pnpm install",
-  "framework": "nextjs",
-  "rootDirectory": "."
-}
