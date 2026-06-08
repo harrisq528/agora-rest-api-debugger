@@ -36,3 +36,13 @@ Customer Key 和 Customer Secret 在调试页面中临时输入，不会写入�
 pnpm type-check
 pnpm build
 ```
+
+## Docker
+
+```bash
+docker build -t agora-rest-api-debugger .
+docker run --rm -p 3000:3000 \
+  -e NEXT_PUBLIC_AGORA_APP_ID=your_app_id \
+  -e AGORA_APP_CERTIFICATE=your_app_certificate \
+  agora-rest-api-debugger
+```

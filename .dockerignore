@@ -1,0 +1,13 @@
+.git
+.next
+.turbo
+node_modules
+apps/*/.next
+apps/*/.turbo
+apps/*/node_modules
+.env
+.env.local
+.env.*.local
+*.tsbuildinfo
+Dockerfile
+README.md
