@@ -27,6 +27,11 @@ interface ApiExplorerProps {
   title: string
   description: string
   baseUrl: string
+  baseUrlOptions?: {
+    label: string
+    baseUrl: string
+    pathPrefix?: string
+  }[]
   endpoints: ApiEndpoint[]
   defaultAppId?: string
   defaultCustomerKey?: string
@@ -133,12 +138,13 @@ function extractResponseKeys(body: string): Record<string, string> {
 
 // --- Component ---
 
-export function ApiExplorer({ title, description, baseUrl, endpoints, defaultAppId, defaultCustomerKey, defaultCustomerSecret }: ApiExplorerProps) {
+export function ApiExplorer({ title, description, baseUrl, baseUrlOptions, endpoints, defaultAppId, defaultCustomerKey, defaultCustomerSecret }: ApiExplorerProps) {
   // Credentials (pre-filled from props or env)
   const [customerKey, setCustomerKey] = useState(defaultCustomerKey ?? DEFAULT_CUSTOMER_KEY)
   const [customerSecret, setCustomerSecret] = useState(defaultCustomerSecret ?? DEFAULT_CUSTOMER_SECRET)
   const [appId, setAppId] = useState(defaultAppId ?? DEFAULT_APP_ID)
   const [credentialsOpen, setCredentialsOpen] = useState(true)
+  const [selectedBaseUrl, setSelectedBaseUrl] = useState(baseUrlOptions?.[0]?.baseUrl ?? baseUrl)
 
   // Selection
   const [selectedId, setSelectedId] = useState(endpoints[0]?.id ?? '')
@@ -195,17 +201,19 @@ export function ApiExplorer({ title, description, baseUrl, endpoints, defaultApp
     () => resolvePathTemplate(endpoint.pathTemplate, effectivePathValues, appId),
     [endpoint.pathTemplate, effectivePathValues, appId]
   )
+  const selectedBaseUrlOption = baseUrlOptions?.find((option) => option.baseUrl === selectedBaseUrl)
+  const requestPath = `${selectedBaseUrlOption?.pathPrefix ?? ''}${resolvedPath}`
 
   const curlCommand = useMemo(
     () => buildCurlCommand(
-      baseUrl,
-      resolvedPath,
+      selectedBaseUrl,
+      requestPath,
       endpoint.method,
       customerKey,
       customerSecret,
       ['POST', 'PUT', 'PATCH'].includes(endpoint.method) ? bodyText : null
     ),
-    [baseUrl, resolvedPath, endpoint.method, customerKey, customerSecret, bodyText]
+    [selectedBaseUrl, requestPath, endpoint.method, customerKey, customerSecret, bodyText]
   )
 
   const handleSelectEndpoint = useCallback(
@@ -238,8 +246,10 @@ export function ApiExplorer({ title, description, baseUrl, endpoints, defaultApp
       if (currentBody.includes('<your_token>')) {
         try {
           const parsed = JSON.parse(currentBody)
-          const channelName = parsed.cname || parsed.channelName || 'demo_channel'
-          const uid = parsed.uid ? Number(parsed.uid) : undefined
+          const channelName = parsed.cname || parsed.channelName || parsed.rtcConfig?.channelName || 'demo_channel'
+          const uid = parsed.uid || parsed.rtcConfig?.pubBotUid
+            ? Number(parsed.uid || parsed.rtcConfig?.pubBotUid)
+            : undefined
           const tokenRes = await fetch(`/api/token`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -264,8 +274,8 @@ export function ApiExplorer({ title, description, baseUrl, endpoints, defaultApp
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          baseUrl,
-          path: resolvedPath,
+          baseUrl: selectedBaseUrl,
+          path: requestPath,
           method: endpoint.method,
           customerKey,
           customerSecret,
@@ -334,7 +344,26 @@ export function ApiExplorer({ title, description, baseUrl, endpoints, defaultApp
         </button>
 
         {credentialsOpen && (
-          <div className="grid gap-4 border-t border-border px-6 py-4 sm:grid-cols-3">
+          <div className={cn(
+            'grid gap-4 border-t border-border px-6 py-4 sm:grid-cols-3',
+            baseUrlOptions && 'lg:grid-cols-4'
+          )}>
+            {baseUrlOptions && (
+              <div>
+                <label className="mb-1 block text-xs font-medium text-text-secondary">服务版本</label>
+                <select
+                  value={selectedBaseUrl}
+                  onChange={(e) => setSelectedBaseUrl(e.target.value)}
+                  className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-primary"
+                >
+                  {baseUrlOptions.map((option) => (
+                    <option key={`${option.baseUrl}${option.pathPrefix ?? ''}`} value={option.baseUrl}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div>
               <label className="mb-1 block text-xs font-medium text-text-secondary">Customer Key</label>
               <input
@@ -432,7 +461,7 @@ export function ApiExplorer({ title, description, baseUrl, endpoints, defaultApp
             <div className="mb-2 flex flex-wrap items-center gap-3">
               <MethodBadge method={endpoint.method} size="lg" />
               <code className="break-all text-sm font-mono text-text-primary">
-                {baseUrl}{resolvedPath}
+                {selectedBaseUrl}{requestPath}
               </code>
             </div>
             <p className="text-sm text-text-secondary">{endpoint.description}</p>

@@ -22,11 +22,11 @@ interface ApiEndpoint {
 
 const TRANSLATION_ENDPOINTS: ApiEndpoint[] = [
   {
-    id: 'start-transcription',
-    name: '开始实时转录翻译',
-    description: '启动一个新的实时语音转录翻译任务，支持配置转录语言、翻译语言对和字幕存储',
+    id: 'join-agent',
+    name: '加入频道开始实时转录翻译',
+    description: '启动一个新的实时转录翻译 Agent，加入指定 RTC 频道并开始转写/翻译',
     method: 'POST',
-    pathTemplate: '/v1/projects/{appid}/rtsc/speech-to-text/tasks',
+    pathTemplate: '/api/speech-to-text/v1/projects/{appid}/join',
     pathParams: [
       {
         key: 'appid',
@@ -37,17 +37,15 @@ const TRANSLATION_ENDPOINTS: ApiEndpoint[] = [
     ],
     bodyTemplate: JSON.stringify(
       {
+        name: 'stt-demo-agent',
         languages: ['zh-CN'],
         maxIdleTime: 60,
         rtcConfig: {
           channelName: 'demo_channel',
-          subBotUid: '100',
           pubBotUid: '101',
-          subBotToken: '<your_sub_bot_token>',
-          pubBotToken: '<your_pub_bot_token>',
+          pubBotToken: '<your_token>',
         },
         translateConfig: {
-          forceTranslateInterval: 2,
           languages: [
             {
               source: 'zh-CN',
@@ -72,11 +70,11 @@ const TRANSLATION_ENDPOINTS: ApiEndpoint[] = [
     category: '实时转录翻译',
   },
   {
-    id: 'query-task',
-    name: '查询转录翻译任务状态',
-    description: '根据任务 ID 查询当前转录翻译任务的运行状态',
+    id: 'get-agent',
+    name: '获取实时转录翻译状态',
+    description: '根据 Agent ID 查询当前实时转录翻译任务的运行状态',
     method: 'GET',
-    pathTemplate: '/v1/projects/{appid}/rtsc/speech-to-text/tasks/{taskId}',
+    pathTemplate: '/api/speech-to-text/v1/projects/{appid}/agents/{agentId}',
     pathParams: [
       {
         key: 'appid',
@@ -85,9 +83,9 @@ const TRANSLATION_ENDPOINTS: ApiEndpoint[] = [
         required: true,
       },
       {
-        key: 'taskId',
-        label: 'taskId',
-        description: '转录翻译任务 ID',
+        key: 'agentId',
+        label: 'agentId',
+        description: 'join 接口返回的 Agent ID',
         required: true,
       },
     ],
@@ -95,11 +93,12 @@ const TRANSLATION_ENDPOINTS: ApiEndpoint[] = [
     category: '实时转录翻译',
   },
   {
-    id: 'update-task',
-    name: '更新转录翻译任务',
-    description: '更新正在运行的转录翻译任务配置，如语言和翻译语言对',
-    method: 'PATCH',
-    pathTemplate: '/v1/projects/{appid}/rtsc/speech-to-text/tasks/{taskId}',
+    id: 'update-agent',
+    name: '更新实时转录翻译配置',
+    description: '更新正在运行的实时转录翻译 Agent 配置，如识别语言、订阅 UID 或翻译语言对',
+    method: 'POST',
+    pathTemplate:
+      '/api/speech-to-text/v1/projects/{appid}/agents/{agentId}/update?sequenceId=1&updateMask=translateConfig.enable,translateConfig.languages',
     pathParams: [
       {
         key: 'appid',
@@ -108,17 +107,16 @@ const TRANSLATION_ENDPOINTS: ApiEndpoint[] = [
         required: true,
       },
       {
-        key: 'taskId',
-        label: 'taskId',
-        description: '转录翻译任务 ID',
+        key: 'agentId',
+        label: 'agentId',
+        description: 'join 接口返回的 Agent ID',
         required: true,
       },
     ],
     bodyTemplate: JSON.stringify(
       {
-        languages: ['zh-CN', 'en-US'],
         translateConfig: {
-          forceTranslateInterval: 3,
+          enable: true,
           languages: [
             {
               source: 'zh-CN',
@@ -137,11 +135,11 @@ const TRANSLATION_ENDPOINTS: ApiEndpoint[] = [
     category: '实时转录翻译',
   },
   {
-    id: 'stop-task',
-    name: '停止转录翻译任务',
-    description: '停止并删除指定的转录翻译任务',
-    method: 'DELETE',
-    pathTemplate: '/v1/projects/{appid}/rtsc/speech-to-text/tasks/{taskId}',
+    id: 'leave-agent',
+    name: '停止实时转录翻译',
+    description: '让指定实时转录翻译 Agent 离开频道并停止任务',
+    method: 'POST',
+    pathTemplate: '/api/speech-to-text/v1/projects/{appid}/agents/{agentId}/leave',
     pathParams: [
       {
         key: 'appid',
@@ -150,9 +148,9 @@ const TRANSLATION_ENDPOINTS: ApiEndpoint[] = [
         required: true,
       },
       {
-        key: 'taskId',
-        label: 'taskId',
-        description: '转录翻译任务 ID',
+        key: 'agentId',
+        label: 'agentId',
+        description: 'join 接口返回的 Agent ID',
         required: true,
       },
     ],
@@ -160,11 +158,11 @@ const TRANSLATION_ENDPOINTS: ApiEndpoint[] = [
     category: '实时转录翻译',
   },
   {
-    id: 'list-languages',
-    name: '获取支持的语言列表',
-    description: '查询当前支持的转录和翻译语言列表',
+    id: 'list-agents',
+    name: '获取实时转录翻译任务列表',
+    description: '获取当前项目下的实时转录翻译 Agent 列表',
     method: 'GET',
-    pathTemplate: '/v1/projects/{appid}/rtsc/speech-to-text/languages',
+    pathTemplate: '/api/speech-to-text/v1/projects/{appid}/agents',
     pathParams: [
       {
         key: 'appid',
@@ -174,17 +172,7 @@ const TRANSLATION_ENDPOINTS: ApiEndpoint[] = [
       },
     ],
     bodyTemplate: '',
-    category: '支持的语言',
-  },
-  {
-    id: 'get-ncs-ip',
-    name: '获取消息通知服务器 IP',
-    description: '获取声网消息通知服务 (NCS) 的服务器 IP 地址列表',
-    method: 'GET',
-    pathTemplate: '/v2/ncs/ip',
-    pathParams: [],
-    bodyTemplate: '',
-    category: '通知服务',
+    category: '实时转录翻译',
   },
 ]
 
@@ -193,7 +181,18 @@ export default function TranslationApiPage() {
     <ApiExplorer
       title="实时转译翻译 RESTful API"
       description="实时语音转文字 (STT)、多语言翻译服务端 API — 支持字幕生成与多语种互译"
-      baseUrl="https://api.agora.io"
+      baseUrl="https://api.sd-rtn.com"
+      baseUrlOptions={[
+        {
+          label: '国内版（声网）',
+          baseUrl: 'https://api.sd-rtn.com',
+          pathPrefix: '/cn',
+        },
+        {
+          label: '国际版（Agora）',
+          baseUrl: 'https://api.agora.io',
+        },
+      ]}
       endpoints={TRANSLATION_ENDPOINTS}
     />
   )
